@@ -3,100 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DAMA — The Diagonal-Point Board</title>
+<title>DAMA — Pinoy Dama Online</title>
 <meta name="description" content="Filipino Dama on the 8x8 diagonal-point board. Sixty-four points, twelve pieces a side, compulsory captures, flying Dama. Play online.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/landing.css">
+<link rel="stylesheet" href="/app.css">
 </head>
 <body>
 <div class="rules" aria-hidden="true"></div>
 <div class="cursor" aria-hidden="true"><i></i><i></i></div>
 
 <header class="top">
-  <a class="mark" href="/">DAMA</a>
-  <nav class="nav" aria-label="Sections">
-    <a href="#grid">The Grid</a>
-    <a href="#move">The Move</a>
-    <a href="/login.html">Log in</a>
-    <a class="btn" href="/play.html">Play</a>
-  </nav>
+  <a class="mark" href="/" data-link>DAMA</a>
+  <nav class="nav" id="nav" aria-label="App"></nav>
 </header>
 
-<main>
-  <section class="hero" id="top">
-    <p class="eyebrow mono">Filipino Dama <span aria-hidden="true">/</span> Eight by eight</p>
+<main id="view" class="view"></main>
 
-    <div class="hero-stage">
-      <svg id="hero-board" class="board" viewBox="0 0 800 800" role="img" aria-label="Top-down view of a Dama board: twelve bone and twelve charcoal pieces resting on the diagonal points."></svg>
-      <h1 class="title"><span class="da">DA</span><span class="ma">MA</span></h1>
-    </div>
-
-    <div class="hero-foot">
-      <p class="lede">Sixty-four points. Twelve pieces a side. One rule that cannot be broken — every capture must be taken.</p>
-      <a class="cta" href="/play.html"><span>Enter the board</span><span class="arrow" aria-hidden="true">&#8594;</span></a>
-    </div>
-  </section>
-
-  <section class="anatomy" id="grid">
-    <div class="section-head">
-      <p class="mono index">02 / The Grid</p>
-      <h2>Anatomy of<br>the <em>diagonal</em><br>point</h2>
-    </div>
-
-    <figure class="detail">
-      <svg id="detail-board" class="board" viewBox="304 500 336 336" role="img" aria-label="Macro crop of the board surface: bone pieces resting on polished diagonal grid lines."></svg>
-      <figcaption class="mono">Macro &middot; 1:1 surface</figcaption>
-    </figure>
-
-    <dl class="specs">
-      <div><dt>Grid</dt><dd>Eight by eight intersection points — thirty-two of them playable.</dd></div>
-      <div><dt>Set</dt><dd>Twenty-four pieces, twelve a side, on the three nearest ranks.</dd></div>
-      <div><dt>Opening</dt><dd>Light moves first.</dd></div>
-      <div><dt>March</dt><dd>A man steps one point diagonally forward.</dd></div>
-      <div><dt>Capture</dt><dd>Compulsory, in all four directions, and always the longest route.</dd></div>
-      <div><dt>Dama</dt><dd>The crowned king flies any distance along an open diagonal and captures at range.</dd></div>
-      <div><dt>Promotion</dt><dd>A piece crowns only when its whole turn ends on the far rank.</dd></div>
-      <div><dt>Ending</dt><dd>No pieces left, or no legal move.</dd></div>
-    </dl>
-  </section>
-
-  <section class="move" id="move">
-    <figure class="move-figure">
-      <svg id="move-board" class="board" viewBox="176 80 544 544" role="img" aria-label="Diagram of a double capture: a bone man on C3 jumps a charcoal piece on D4 to land on E5, then jumps the piece on F6 to land on G7."></svg>
-      <figcaption class="mono">C3 &#8594; G7 &middot; two captures, one turn</figcaption>
-    </figure>
-
-    <div class="move-copy">
-      <p class="mono index">03 / The Move</p>
-      <h2><em>Compulsory.</em></h2>
-      <p class="lede">You cannot decline a capture, and you cannot take the shorter one. The board decides how far a turn travels.</p>
-      <ol class="steps">
-        <li><span class="mono">01</span>A man on C3 sees a charcoal piece on D4.</li>
-        <li><span class="mono">02</span>It lands on E5, and D4 leaves the board.</li>
-        <li><span class="mono">03</span>From E5 a second jump is open: F6 falls, G7 is the landing.</li>
-        <li><span class="mono">04</span>The turn ends only when no further capture exists.</li>
-      </ol>
-      <a class="cta" href="/play.html"><span>Play a game</span><span class="arrow" aria-hidden="true">&#8594;</span></a>
-    </div>
-  </section>
-</main>
-
-<footer class="foot">
-  <p class="foot-mark" aria-hidden="true">DAMA</p>
-  <div class="foot-row">
-    <p class="mono">&copy; 2026 Pinoy Dama Online</p>
-    <nav class="mono" aria-label="Footer">
-      <a href="/play.html">Play</a>
-      <a href="#grid">The Grid</a>
-      <a href="#move">The Move</a>
-      <a href="#top">Top</a>
-    </nav>
-    <p class="mono">Manila &middot; the diagonal point</p>
-  </div>
-</footer>
-
-<script src="/landing.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/js/main.js"></script>
 </body>
 </html>

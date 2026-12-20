@@ -24,16 +24,24 @@ function readCookie(header, name) {
 function cookieHeader(value, maxAge) {
   return `${auth.COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
 }
+// Sessions travel as a bearer token the app keeps itself, with the cookie as a fallback.
+function bearer(req) {
+  const header = String(req.headers.authorization || "");
+  return header.slice(0, 7).toLowerCase() === "bearer " ? header.slice(7).trim() : null;
+}
+function sessionToken(req) {
+  return bearer(req) || readCookie(req.headers.cookie, auth.COOKIE);
+}
 function sessionUser(req) {
-  const token = readCookie(req.headers.cookie, auth.COOKIE);
-  return token ? auth.sessionUser(token) : null;
+  return auth.sessionUser(sessionToken(req));
 }
 
 app.post("/api/auth/register", (req, res) => {
   try {
     const user = auth.register(req.body || {});
-    res.setHeader("Set-Cookie", cookieHeader(auth.createSession(user.id), auth.SESSION_MAX_AGE));
-    res.json({ user });
+    const token = auth.createSession(user.id);
+    res.setHeader("Set-Cookie", cookieHeader(token, auth.SESSION_MAX_AGE));
+    res.json({ user, token });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -41,14 +49,15 @@ app.post("/api/auth/register", (req, res) => {
 app.post("/api/auth/login", (req, res) => {
   try {
     const user = auth.login(req.body || {});
-    res.setHeader("Set-Cookie", cookieHeader(auth.createSession(user.id), auth.SESSION_MAX_AGE));
-    res.json({ user });
+    const token = auth.createSession(user.id);
+    res.setHeader("Set-Cookie", cookieHeader(token, auth.SESSION_MAX_AGE));
+    res.json({ user, token });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 });
 app.post("/api/auth/logout", (req, res) => {
-  auth.destroySession(readCookie(req.headers.cookie, auth.COOKIE));
+  auth.destroySession(sessionToken(req));
   res.setHeader("Set-Cookie", cookieHeader("", 0));
   res.json({ ok: true });
 });
@@ -58,11 +67,11 @@ app.get("/api/auth/me", (req, res) => {
   res.json({ user });
 });
 
-// The board is only served to signed-in players.
-app.get(["/play", "/play.html"], (req, res) => {
-  if (!sessionUser(req)) return res.redirect(302, "/login.html?next=%2Fplay.html");
-  res.sendFile(path.join(__dirname, "public", "play.html"));
-});
+// One document: the app renders every view itself.
+const appPage = path.join(__dirname, "public", "index.html");
+app.get(["/", "/login", "/register", "/play"], (_req, res) => res.sendFile(appPage));
+// Old links keep working.
+app.get(["/login.html", "/register.html", "/play.html"], (req, res) => res.redirect(301, req.path.slice(0, -5)));
 
 app.use(express.static("public"));
 app.get("/health", (_req,res)=>res.json({ok:true, service:"filipino-dama-online"}));
@@ -89,7 +98,9 @@ function leaveRoom(socket) {
 }
 // Every connection belongs to a signed-in account.
 io.use((socket, next) => {
-  const user = auth.sessionUser(readCookie(socket.handshake.headers.cookie, auth.COOKIE));
+  const handshake = socket.handshake;
+  const token = (handshake.auth && handshake.auth.token) || readCookie(handshake.headers.cookie, auth.COOKIE);
+  const user = auth.sessionUser(token);
   if (!user) return next(new Error("AUTH_REQUIRED"));
   socket.data.user = user;
   next();
