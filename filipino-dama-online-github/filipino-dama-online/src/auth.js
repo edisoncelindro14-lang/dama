@@ -5,7 +5,8 @@ const path = require("path");
 
 const COOKIE = "dama_session";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days, in seconds
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "..", "data");
+// Vercel only allows writes to /tmp, and that disk is per-instance and temporary.
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? "/tmp/dama" : path.join(__dirname, "..", "data"));
 const STORE = path.join(DATA_DIR, "accounts.json");
 
 let db = null;

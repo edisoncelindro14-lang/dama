@@ -73,7 +73,7 @@ app.get(["/", "/login", "/register", "/play"], (_req, res) => res.sendFile(appPa
 // Old links keep working.
 app.get(["/login.html", "/register.html", "/play.html"], (req, res) => res.redirect(301, req.path.slice(0, -5)));
 
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "public")));
 app.get("/health", (_req,res)=>res.json({ok:true, service:"filipino-dama-online"}));
 
 const rooms = new Map();
@@ -164,4 +164,8 @@ io.on("connection", socket=>{
   });
 });
 const PORT=process.env.PORT||3000;
-server.listen(PORT,()=>console.log(`Filipino Dama listening on ${PORT}`));
+// On Vercel this file is loaded by api/index.js, which exports the server instead of listening.
+if(require.main===module){
+  server.listen(PORT,()=>console.log(`Filipino Dama listening on ${PORT}`));
+}
+module.exports=server;

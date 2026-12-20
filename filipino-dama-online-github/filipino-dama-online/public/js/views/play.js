@@ -63,7 +63,10 @@ export function mount(view, user) {
   view.innerHTML = markup(escape(user.name));
 
   const $ = (id) => view.querySelector("#" + id);
-  const socket = io({ auth: { token: token() } });
+  // Vercel Functions pin a connection to one instance, so skip the polling
+  // handshake there and go straight to the WebSocket transport.
+  const onVercel = location.hostname.endsWith(".vercel.app");
+  const socket = io(Object.assign({ auth: { token: token() } }, onVercel ? { transports: ["websocket"] } : {}));
 
   const X0 = 105, Y0 = 695, STEP = 84;
   const xy = (x, y) => [X0 + x * STEP, Y0 - (y - 1) * STEP];
