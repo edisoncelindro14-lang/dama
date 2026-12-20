@@ -164,8 +164,4 @@ io.on("connection", socket=>{
   });
 });
 const PORT=process.env.PORT||3000;
-// On Vercel this file is loaded by api/index.js, which exports the server instead of listening.
-if(require.main===module){
-  server.listen(PORT,()=>console.log(`Filipino Dama listening on ${PORT}`));
-}
-module.exports=server;
+server.listen(PORT,()=>console.log(`Filipino Dama listening on ${PORT}`));

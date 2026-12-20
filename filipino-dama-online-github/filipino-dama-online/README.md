@@ -59,10 +59,8 @@ Deploy the GitHub repository to Render as a **Web Service**:
 Render provides a public URL; open it on two devices and test Quick Match. WebSocket support is required. Any Node host that supports persistent Socket.IO/WebSocket connections can host it.
 
 ### Vercel
-The repository also deploys to Vercel, as a single Function that serves the pages, the API and the Socket.IO connection:
-- `api/index.js` exports the http server built in `server.js`; `server.js` only calls `listen` when started directly.
-- `vercel.json` sends every request to that Function, which serves `public/` and the routes itself. No build command or output directory is needed.
-- In the Vercel project settings, set **Root Directory** to this folder (the one holding `server.js`, `vercel.json` and `api/`). If it points at `public/`, the Function is never built and account calls fail.
+Vercel detects the Express app in `server.js` (it imports `express`) and runs the whole thing as one Function, which serves the pages, the routes and the Socket.IO connection. No `vercel.json`, build command or output directory is needed, and `server.js` must keep calling `server.listen(...)`.
+- Set **Root Directory** to this folder, the one holding `server.js`. If it points at `public/`, the server is never built and account calls fail.
 - Vercel only allows writes to `/tmp`, so on Vercel the account store lives in `/tmp/dama` (see `src/auth.js`). That disk belongs to one Function instance and is cleared when it restarts, so accounts do not survive a cold start, and two players must be served by the same instance for Quick Match to pair them. For durable accounts and reliable matchmaking, host the server on a Node host (above) or add a database.
 
 ## Production limitations to address before launch
