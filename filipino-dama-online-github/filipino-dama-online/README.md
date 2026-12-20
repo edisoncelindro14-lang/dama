@@ -56,6 +56,11 @@ Without them, the sign-in screen says accounts are unavailable and offers guest 
 The browser client is served from the installed package at `/vendor/supabase-js/`,
 so no CDN is used.
 
+To keep a record of registrations and sign-ins, run `supabase/auth_events.sql` once in
+the Supabase SQL Editor. The app then writes a row to `public.auth_events` on every
+successful sign-up and sign-in (a sign-up that still needs email confirmation is
+recorded on the first sign-in).
+
 ## Upload to GitHub
 1. Create a new empty repository on GitHub.
 2. Extract this ZIP.

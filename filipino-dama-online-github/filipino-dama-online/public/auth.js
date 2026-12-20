@@ -3,6 +3,12 @@ let sb=null,mode="signin";
 
 function authMsg(text,kind){const el=$a("authMsg");el.textContent=text||"";el.className="auth-msg"+(kind?" "+kind:"");}
 
+function logAuthEvent(session,event){
+ if(!sb||!session)return;
+ sb.from("auth_events").insert({user_id:session.user.id,email:session.user.email,event})
+  .then(({error})=>{if(error)console.warn("Could not record auth event:",error.message);});
+}
+
 function setMode(next){
  mode=next;
  const signup=mode==="signup";
@@ -44,10 +50,12 @@ $a("authForm").addEventListener("submit",async e=>{
    if(error)return authMsg(error.message,"error");
    if(!data.session)return authMsg("Account created. Confirm your email address, then sign in.","ok");
    enter(data.session);
+   logAuthEvent(data.session,"signup");
   }else{
    const {data,error}=await sb.auth.signInWithPassword({email,password});
    if(error)return authMsg(error.message,"error");
    enter(data.session);
+   logAuthEvent(data.session,"login");
   }
  }finally{$a("authSubmit").disabled=false;}
 });
