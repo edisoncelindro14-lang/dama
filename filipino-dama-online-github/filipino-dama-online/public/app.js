@@ -1,4 +1,4 @@
-const socket=io();
+const socket=io({autoConnect:false});
 const $=id=>document.getElementById(id);
 let mySide=null,room=null,selected=null,view=null,legal=[];
 const files="abcdefgh",X0=105,Y0=695,STEP=84;
@@ -40,3 +40,5 @@ socket.on("room:update",r=>{if(room&&r.code===room.code){room=r;view=r.state;leg
 socket.on("match:found",r=>{mySide=r.players.find(p=>p.name===name())?.side||"black";showRoom(r);lobbyMsg("Opponent found!");});
 socket.on("disconnect",()=>{if(!$("game").hidden)msg("Connection lost. Reconnect and create/join a room again.");});
 socket.on("connect",()=>lobbyMsg("Connected. Choose Quick Match or create a private room."));
+socket.on("connect_error",e=>lobbyMsg(e.message||"Could not connect. Please try again."));
+window.startGame=token=>{socket.auth=token?{token}:{};socket.connect();};

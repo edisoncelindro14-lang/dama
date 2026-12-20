@@ -43,6 +43,19 @@ npm start
 ```
 Open http://localhost:3000 in two browser windows or on two devices on the same network (use your computer's LAN IP for the second device).
 
+## Accounts (Supabase)
+Registration and sign-in use Supabase Auth (email + password). Set two environment
+variables before starting the server:
+
+- `SUPABASE_URL` — your project URL (Supabase Dashboard → Project Settings → API)
+- `SUPABASE_ANON_KEY` — the anon/public API key on the same page
+
+With both set, the app opens on a sign-in / create-account screen, and the Socket.IO
+server rejects any connection that does not carry a valid Supabase access token.
+Without them, the sign-in screen says accounts are unavailable and offers guest play.
+The browser client is served from the installed package at `/vendor/supabase-js/`,
+so no CDN is used.
+
 ## Upload to GitHub
 1. Create a new empty repository on GitHub.
 2. Extract this ZIP.
@@ -54,7 +67,7 @@ Deploy the GitHub repository to Render as a **Web Service**:
 - Build command: `npm install`
 - Start command: `npm start`
 - Environment: Node.js
-- No database or API keys are needed for this starter.
+- Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the service's environment to enable accounts.
 
 Render provides a public URL; open it on two devices and test Quick Match. WebSocket support is required. Any Node host that supports persistent Socket.IO/WebSocket connections can host it.
 
