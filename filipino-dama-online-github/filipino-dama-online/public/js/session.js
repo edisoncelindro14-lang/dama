@@ -30,7 +30,8 @@ export async function api(path, { method = "GET", body } = {}) {
 }
 
 export async function me() {
-  if (!token()) return null;
+  // Always ask the server: it also accepts the httpOnly session cookie, so a
+  // session created by registering survives even when the stored token is gone.
   try {
     const data = await api("/api/auth/me");
     return data.user || null;
