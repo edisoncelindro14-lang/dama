@@ -45,23 +45,28 @@ function hashPassword(password, salt) {
 }
 
 function publicUser(user) {
-  return { id: user.id, name: user.name, email: user.email };
+  return { id: user.id, name: user.name };
+}
+
+function passwordMatches(user, password) {
+  const expected = Buffer.from(user.hash, "hex");
+  const actual = Buffer.from(hashPassword(password, user.salt), "hex");
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
 function register(body) {
   load();
   const name = text(body.name, 18);
-  const email = text(body.email, 120).toLowerCase();
   const password = String(body.password || "");
-  if (name.length < 2) throw fail("Choose a name with at least 2 characters.");
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw fail("Enter a valid email address.");
+  if (name.length < 2) throw fail("Choose a username with at least 2 characters.");
   if (password.length < 8) throw fail("Use a password with at least 8 characters.");
-  if (db.users.some(u => u.email === email)) throw fail("That email already has an account. Sign in instead.");
+  if (db.users.some(u => u.name.toLowerCase() === name.toLowerCase())) {
+    throw fail("That username is taken. Sign in instead.");
+  }
   const salt = crypto.randomBytes(16).toString("hex");
   const user = {
     id: crypto.randomUUID(),
     name,
-    email,
     salt,
     hash: hashPassword(password, salt),
     createdAt: new Date().toISOString()
@@ -73,15 +78,10 @@ function register(body) {
 
 function login(body) {
   load();
-  const email = text(body.email, 120).toLowerCase();
+  const name = text(body.name, 18).toLowerCase();
   const password = String(body.password || "");
-  const user = db.users.find(u => u.email === email);
-  if (!user) throw fail("Email or password is incorrect.");
-  const expected = Buffer.from(user.hash, "hex");
-  const actual = Buffer.from(hashPassword(password, user.salt), "hex");
-  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
-    throw fail("Email or password is incorrect.");
-  }
+  const user = db.users.find(u => u.name.toLowerCase() === name && passwordMatches(u, password));
+  if (!user) throw fail("Username or password is incorrect.");
   return publicUser(user);
 }
 

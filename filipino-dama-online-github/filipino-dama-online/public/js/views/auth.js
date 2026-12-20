@@ -28,11 +28,7 @@ const copy = {
 };
 
 function fields(mode) {
-  const name = mode === "register"
-    ? '<label><span class="mono">Player name</span><input name="name" type="text" maxlength="18" autocomplete="nickname" required></label>'
-    : "";
-  return name +
-    '<label><span class="mono">Email</span><input name="email" type="email" autocomplete="email" required></label>' +
+  return '<label><span class="mono">Username</span><input name="name" type="text" maxlength="18" autocomplete="username" required></label>' +
     '<label><span class="mono">Password</span><input name="password" type="password" autocomplete="' +
       (mode === "register" ? "new-password" : "current-password") + '" minlength="8" required></label>';
 }
