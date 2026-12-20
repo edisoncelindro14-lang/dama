@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pinoy Dama Online</title><link rel="stylesheet" href="/style.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play — Pinoy Dama Online</title><link rel="stylesheet" href="/style.css"></head>
 <body><main class="app">
-<header><div><a class="home" href="/">&#8592; DAMA</a><div class="eyebrow">TRADITIONAL FILIPINO CHECKERS</div><h1>Pinoy <span>Dama</span></h1><p>Challenge friends or find an opponent online.</p></div><div class="online"><i></i> LIVE MULTIPLAYER</div></header>
+<header><div><a class="home" href="/">&#8592; DAMA</a><div class="eyebrow">TRADITIONAL FILIPINO CHECKERS</div><h1>Pinoy <span>Dama</span></h1><p>Challenge friends or find an opponent online.</p></div><div class="who"><span id="accountName" class="account-name">…</span><button id="signout" class="ghost">Sign out</button><div class="online"><i></i> LIVE MULTIPLAYER</div></div></header>
 <section id="lobby" class="panel">
-<label>Your player name<input id="playerName" maxlength="18" placeholder="Enter your name" value="Player"></label>
+<p class="hint">Playing as <strong id="lobbyName">…</strong></p>
 <div class="actions"><button id="quick" class="primary">Quick match</button><button id="create">Create private room</button></div>
 <div class="join"><input id="roomCode" maxlength="6" placeholder="6-letter room code"><button id="join">Join room</button></div>
 <p id="lobbyMsg" class="hint">Quick Match pairs you with another player who is waiting.</p>

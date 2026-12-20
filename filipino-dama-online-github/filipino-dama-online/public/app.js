@@ -1,12 +1,13 @@
 const socket=io();
 const $=id=>document.getElementById(id);
-let mySide=null,room=null,selected=null,view=null,legal=[];
+let mySide=null,room=null,selected=null,view=null,legal=[],me=null;
 const files="abcdefgh",X0=105,Y0=695,STEP=84;
 const xy=(x,y)=>[X0+x*STEP,Y0-(y-1)*STEP],parse=s=>[files.indexOf(s[0]),Number(s.slice(1))],playable=(x,y)=>x>=0&&x<8&&y>=1&&y<=8&&((x+y)%2===1);
-function name(){return $("playerName").value.trim()||"Player"}
+const loginUrl="/login.html?next=%2Fplay.html";
 function msg(t){$("notice").textContent=t}
 function lobbyMsg(t){$("lobbyMsg").textContent=t}
-function showRoom(r){room=r;view=r.state;mySide=r.players.find(p=>p.name===name())?.side||mySide; if(!mySide&&r.players.length)mySide=r.players.find(p=>p.side)?.side;
+function setAccount(user){me=user;$("accountName").textContent=user.name;$("lobbyName").textContent=user.name;}
+function showRoom(r){room=r;view=r.state;const mine=r.players.find(p=>p.id===socket.id);if(mine)mySide=mine.side; if(!mySide&&r.players.length)mySide=r.players.find(p=>p.side)?.side;
  $("lobby").hidden=true;$("game").hidden=false;$("roomText").textContent=`Room ${r.code} · You are ${mySide||"spectator"}`;
  $("whitePlayer").textContent="⚪ "+(r.players.find(p=>p.side==="white")?.name||"Waiting for player");
  $("blackPlayer").textContent="⚫ "+(r.players.find(p=>p.side==="black")?.name||"Waiting for player");
@@ -31,12 +32,15 @@ function tap(pos){
  else {selected=null;render();}
 }
 function ack(event,data){socket.emit(event,data,r=>{if(!r.ok)lobbyMsg(r.error);else if(r.waiting)lobbyMsg("Searching for another player… Keep this page open.");else if(r.room)showRoom(r.room);});}
-$("create").onclick=()=>ack("room:create",{name:name()});
-$("join").onclick=()=>ack("room:join",{name:name(),code:$("roomCode").value});
-$("quick").onclick=()=>ack("match:quick",{name:name()});
+$("create").onclick=()=>ack("room:create",{});
+$("join").onclick=()=>ack("room:join",{code:$("roomCode").value});
+$("quick").onclick=()=>ack("match:quick",{});
 $("copy").onclick=async()=>{if(room)try{await navigator.clipboard.writeText(room.code);msg("Room code copied: "+room.code)}catch{msg("Room code: "+room.code)}};
 $("resign").onclick=()=>{if(confirm("Resign this game?"))socket.emit("game:resign");};
+$("signout").onclick=async()=>{try{await fetch("/api/auth/logout",{method:"POST"})}finally{location.assign("/")}};
 socket.on("room:update",r=>{if(room&&r.code===room.code){room=r;view=r.state;legal=view.legalMoves;render();}});
-socket.on("match:found",r=>{mySide=r.players.find(p=>p.name===name())?.side||"black";showRoom(r);lobbyMsg("Opponent found!");});
+socket.on("match:found",r=>{mySide=r.players.find(p=>p.id===socket.id)?.side||"black";showRoom(r);lobbyMsg("Opponent found!");});
 socket.on("disconnect",()=>{if(!$("game").hidden)msg("Connection lost. Reconnect and create/join a room again.");});
 socket.on("connect",()=>lobbyMsg("Connected. Choose Quick Match or create a private room."));
+socket.on("connect_error",err=>{if(err&&err.message==="AUTH_REQUIRED")location.replace(loginUrl);});
+fetch("/api/auth/me").then(r=>r.ok?r.json():Promise.reject()).then(d=>setAccount(d.user)).catch(()=>location.replace(loginUrl));

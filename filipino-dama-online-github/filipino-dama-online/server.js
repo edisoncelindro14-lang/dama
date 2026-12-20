@@ -1,22 +1,78 @@
 const express = require("express");
 const http = require("http");
-const { Server } = require("socket.io");
+const path = require("path");
 const crypto = require("crypto");
+const { Server } = require("socket.io");
+const auth = require("./src/auth");
 const { initialState, legalMoves, applyMove, winner, publicState } = require("./src/game");
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: true } });
+
+app.use(express.json());
+
+function readCookie(header, name) {
+  for (const part of String(header || "").split(";")) {
+    const cut = part.indexOf("=");
+    if (cut < 0) continue;
+    if (part.slice(0, cut).trim() !== name) continue;
+    return decodeURIComponent(part.slice(cut + 1).trim());
+  }
+  return null;
+}
+function cookieHeader(value, maxAge) {
+  return `${auth.COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+}
+function sessionUser(req) {
+  const token = readCookie(req.headers.cookie, auth.COOKIE);
+  return token ? auth.sessionUser(token) : null;
+}
+
+app.post("/api/auth/register", (req, res) => {
+  try {
+    const user = auth.register(req.body || {});
+    res.setHeader("Set-Cookie", cookieHeader(auth.createSession(user.id), auth.SESSION_MAX_AGE));
+    res.json({ user });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+app.post("/api/auth/login", (req, res) => {
+  try {
+    const user = auth.login(req.body || {});
+    res.setHeader("Set-Cookie", cookieHeader(auth.createSession(user.id), auth.SESSION_MAX_AGE));
+    res.json({ user });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+app.post("/api/auth/logout", (req, res) => {
+  auth.destroySession(readCookie(req.headers.cookie, auth.COOKIE));
+  res.setHeader("Set-Cookie", cookieHeader("", 0));
+  res.json({ ok: true });
+});
+app.get("/api/auth/me", (req, res) => {
+  const user = sessionUser(req);
+  if (!user) return res.status(401).json({ error: "Not signed in." });
+  res.json({ user });
+});
+
+// The board is only served to signed-in players.
+app.get(["/play", "/play.html"], (req, res) => {
+  if (!sessionUser(req)) return res.redirect(302, "/login.html?next=%2Fplay.html");
+  res.sendFile(path.join(__dirname, "public", "play.html"));
+});
+
 app.use(express.static("public"));
 app.get("/health", (_req,res)=>res.json({ok:true, service:"filipino-dama-online"}));
 
 const rooms = new Map();
 const waiting = [];
-const cleanName = v => String(v || "Player").trim().slice(0,18) || "Player";
 const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 
 function roomView(room) {
-  return { code:room.code, players:room.players.map(p=>({name:p.name,side:p.side,connected:p.connected})), state:publicState(room.state) };
+  return { code:room.code, players:room.players.map(p=>({id:p.id,name:p.name,side:p.side,connected:p.connected})), state:publicState(room.state) };
 }
 function emitRoom(room) { io.to(room.code).emit("room:update", roomView(room)); }
 function removeFromWaiting(id) {
@@ -31,32 +87,40 @@ function leaveRoom(socket) {
   if(room.players.every(p=>!p.connected)){rooms.delete(roomCode);return;}
   emitRoom(room);
 }
+// Every connection belongs to a signed-in account.
+io.use((socket, next) => {
+  const user = auth.sessionUser(readCookie(socket.handshake.headers.cookie, auth.COOKIE));
+  if (!user) return next(new Error("AUTH_REQUIRED"));
+  socket.data.user = user;
+  next();
+});
 io.on("connection", socket=>{
-  socket.on("room:create", ({name}, ack=()=>{})=>{
+  const playerName = () => socket.data.user.name;
+  socket.on("room:create", (_payload, ack=()=>{})=>{
     leaveRoom(socket); removeFromWaiting(socket.id);
     let c=code(); while(rooms.has(c)) c=code();
-    const room={code:c,players:[{id:socket.id,name:cleanName(name),side:"white",connected:true}],state:initialState(),status:"waiting"};
+    const room={code:c,players:[{id:socket.id,name:playerName(),side:"white",connected:true}],state:initialState(),status:"waiting"};
     rooms.set(c,room); socket.join(c); socket.data.roomCode=c;
     ack({ok:true,room:roomView(room)});
   });
-  socket.on("room:join", ({code:raw,name}, ack=()=>{})=>{
+  socket.on("room:join", ({code:raw}={}, ack=()=>{})=>{
     const c=String(raw||"").trim().toUpperCase(), room=rooms.get(c);
     if(!room) return ack({ok:false,error:"Room not found."});
     if(room.players.length>=2) return ack({ok:false,error:"This room is full."});
     if(room.status==="playing") return ack({ok:false,error:"This game has already started."});
     leaveRoom(socket); removeFromWaiting(socket.id);
-    room.players.push({id:socket.id,name:cleanName(name),side:"black",connected:true});
+    room.players.push({id:socket.id,name:playerName(),side:"black",connected:true});
     room.status="playing"; socket.join(c); socket.data.roomCode=c;
     emitRoom(room); ack({ok:true,room:roomView(room)});
   });
-  socket.on("match:quick", ({name}, ack=()=>{})=>{
+  socket.on("match:quick", (_payload, ack=()=>{})=>{
     leaveRoom(socket); removeFromWaiting(socket.id);
     let opponent;
     while(waiting.length&&!opponent){const candidate=waiting.shift();if(candidate.id!==socket.id&&io.sockets.sockets.has(candidate.id))opponent=candidate;}
-    if(!opponent){waiting.push({id:socket.id,name:cleanName(name)});socket.data.waiting=true;return ack({ok:true,waiting:true});}
+    if(!opponent){waiting.push({id:socket.id,name:playerName()});socket.data.waiting=true;return ack({ok:true,waiting:true});}
     const other=io.sockets.sockets.get(opponent.id);
     let c=code();while(rooms.has(c))c=code();
-    const room={code:c,players:[{id:other.id,name:opponent.name,side:"white",connected:true},{id:socket.id,name:cleanName(name),side:"black",connected:true}],state:initialState(),status:"playing"};
+    const room={code:c,players:[{id:other.id,name:opponent.name,side:"white",connected:true},{id:socket.id,name:playerName(),side:"black",connected:true}],state:initialState(),status:"playing"};
     rooms.set(c,room); other.data.roomCode=c;socket.data.roomCode=c;other.data.waiting=false;
     other.join(c);socket.join(c);emitRoom(room);ack({ok:true,room:roomView(room)});
     other.emit("match:found",roomView(room));

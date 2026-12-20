@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create account — DAMA</title>
+<meta name="description" content="Create your Pinoy Dama Online account and take a seat on the diagonal-point board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/auth.css">
+</head>
+<body class="auth">
+<div class="rules" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="/">DAMA</a>
+  <nav class="nav" aria-label="Account">
+    <a href="/login.html">Sign in</a>
+    <a class="btn" href="/play.html">Play</a>
+  </nav>
+</header>
+
+<main class="auth-shell">
+  <section class="auth-aside">
+    <p class="mono index">02 / Create account</p>
+    <h1>Set<br>the <em>board</em>.</h1>
+    <p class="lede">One account, twelve pieces, a seat at every match you are paired into.</p>
+    <ul class="facts mono">
+      <li>Name on the board</li>
+      <li>Quick match and private rooms</li>
+      <li>Play from any device</li>
+    </ul>
+  </section>
+
+  <section class="auth-card">
+    <form id="form" action="/api/auth/register" method="post" novalidate>
+      <label><span class="mono">Player name</span><input name="name" type="text" maxlength="18" autocomplete="nickname" required></label>
+      <label><span class="mono">Email</span><input name="email" type="email" autocomplete="email" required></label>
+      <label><span class="mono">Password</span><input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <p class="form-msg" id="msg" role="alert"></p>
+      <button class="cta" type="submit"><span>Create account</span><span class="arrow" aria-hidden="true">&#8594;</span></button>
+      <p class="switch mono">Already seated? <a href="/login.html">Sign in</a></p>
+    </form>
+  </section>
+</main>
+
+<script src="/auth.js"></script>
+</body>
+</html>
