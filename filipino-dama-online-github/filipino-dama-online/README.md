@@ -69,6 +69,18 @@ Deploy the GitHub repository to Render as a **Web Service**:
 - Environment: Node.js
 - Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the service's environment to enable accounts.
 
+### Vercel
+`vercel.json` plus `api/index.js` deploy this app as a Node function. When importing
+the repository, set the project root directory to
+`filipino-dama-online-github/filipino-dama-online`, and add `SUPABASE_URL` and
+`SUPABASE_ANON_KEY` under Project Settings → Environment Variables (all environments).
+Every branch gets its own preview URL.
+
+Limitation: Vercel Functions cannot hold the persistent Socket.IO connection the game
+needs, and rooms live in the server process memory, so Quick Match and private rooms
+do not work on Vercel — the sign-in page and lobby load, but matches will not connect.
+Use an always-on Node host such as Render for real matches.
+
 Render provides a public URL; open it on two devices and test Quick Match. WebSocket support is required. Any Node host that supports persistent Socket.IO/WebSocket connections can host it.
 
 ## Production limitations to address before launch

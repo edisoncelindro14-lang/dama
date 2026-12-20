@@ -11,7 +11,7 @@ const io = new Server(server, { cors: { origin: true } });
 const SUPABASE_URL=(process.env.SUPABASE_URL||"").replace(/\/+$/,"");
 const SUPABASE_ANON_KEY=process.env.SUPABASE_ANON_KEY||"";
 const authRequired=Boolean(SUPABASE_URL&&SUPABASE_ANON_KEY);
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "public")));
 app.use("/vendor/supabase-js", express.static(path.join(__dirname, "node_modules", "@supabase", "supabase-js", "dist", "umd")));
 app.get("/health", (_req,res)=>res.json({ok:true, service:"filipino-dama-online"}));
 // Public Supabase settings for the browser client. The anon key is public by design.
@@ -113,4 +113,6 @@ io.on("connection", socket=>{
   });
 });
 const PORT=process.env.PORT||3000;
-server.listen(PORT,()=>console.log(`Filipino Dama listening on ${PORT}`));
+// Local / Render: run the HTTP server. Serverless hosts (Vercel) import `app` only.
+if(require.main===module)server.listen(PORT,()=>console.log(`Filipino Dama listening on ${PORT}`));
+module.exports=app;
