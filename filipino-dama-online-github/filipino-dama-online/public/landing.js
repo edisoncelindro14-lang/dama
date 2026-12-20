@@ -26,10 +26,10 @@
       '</marker>' +
     '</defs>';
 
-  function piece(x, y, side, lifted) {
+  function piece(x, y, side, lifted, index) {
     var r = 34;
     var edge = side === "bone" ? "rgba(8,8,8,.35)" : "rgba(212,163,115,.30)";
-    return '<g class="pc ' + side + (lifted ? " lifted" : "") + '">' +
+    return '<g class="pc ' + side + (lifted ? " lifted" : "") + '" style="--i:' + (index || 0) + '">' +
       '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#' + side + ')" stroke="' + edge + '" stroke-width="1.4"/>' +
       '<circle cx="' + x + '" cy="' + y + '" r="' + (r - 8) + '" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="1"/>' +
       '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#ffffff" opacity=".08" filter="url(#grain)"/>' +
@@ -65,10 +65,10 @@
       marks += '<circle class="ring ' + (ring.kind || "") + '" cx="' + p[0] + '" cy="' + p[1] + '" r="38"/>';
     });
 
-    Object.keys(pieces).forEach(function (pos) {
+    Object.keys(pieces).forEach(function (pos, index) {
       p = node(pos);
       var lift = cfg.lift && cfg.lift.at === pos;
-      pcs += piece(p[0], p[1] - (lift ? 16 : 0), pieces[pos], lift);
+      pcs += piece(p[0], p[1] - (lift ? 16 : 0), pieces[pos], lift, index);
     });
 
     if (cfg.coords !== false) {
@@ -139,6 +139,21 @@
       if (!raf) raf = window.requestAnimationFrame(apply);
     });
     hero.addEventListener("pointerleave", function () { tx = 0; ty = 0; apply(); });
+  }
+
+  // Sections rise into place as they enter the viewport.
+  if (!still && "IntersectionObserver" in window) {
+    var reveals = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-in");
+        reveals.unobserve(entry.target);
+      });
+    }, { threshold: 0.15 });
+    document.querySelectorAll(".section-head, .detail, .specs, .move-figure, .move-copy, .foot-mark, .foot-row").forEach(function (el) {
+      el.classList.add("reveal");
+      reveals.observe(el);
+    });
   }
 
   // Crosshair cursor, fine pointers only.
